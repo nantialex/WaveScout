@@ -1,0 +1,38 @@
+{
+  "_note": "ILLUSTRATIVE values for the demo. Replace each number with data from a manufacturer or a published study, and write the source in 'source'.",
+  "devices": {
+    "breakwater_floaters": {
+      "name": "Breakwater floaters (on an existing breakwater)",
+      "capture_width_m": 8,
+      "efficiency": 0.25,
+      "rated_kw": 40,
+      "hs_min_m": 0.4,
+      "hs_max_m": 4.0,
+      "capex_eur": 180000,
+      "opex_eur_year": 5000,
+      "source": "[ADD SOURCE]"
+    },
+    "point_absorber": {
+      "name": "Point-absorber buoy (offshore)",
+      "capture_width_m": 5,
+      "efficiency": 0.30,
+      "rated_kw": 50,
+      "hs_min_m": 0.5,
+      "hs_max_m": 5.0,
+      "capex_eur": 250000,
+      "opex_eur_year": 9000,
+      "source": "[ADD SOURCE]"
+    },
+    "small_buoy": {
+      "name": "Small low-wave buoy (for calm seas)",
+      "capture_width_m": 3,
+      "efficiency": 0.35,
+      "rated_kw": 15,
+      "hs_min_m": 0.25,
+      "hs_max_m": 3.0,
+      "capex_eur": 70000,
+      "opex_eur_year": 2500,
+      "source": "[ADD SOURCE]"
+    }
+  }
+}
