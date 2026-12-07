@@ -4,6 +4,8 @@
 
 > Project for the **Start For Future (SFF) Pitch Festival 2026** · ΟΠΑ / ACEin
 
+**🌐 Live app: https://wavescoutsff.streamlit.app/**
+
 Click a point in the sea and WaveScout shows:
 - mean wave power (kW per metre of wave front) and how it changes month by month
 - how much energy a chosen wave device would produce per year
