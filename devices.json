@@ -1,38 +1,46 @@
 {
-  "_note": "ILLUSTRATIVE values for the demo. Replace each number with data from a manufacturer or a published study, and write the source in 'source'.",
+  "_note": "Values marked 'assumption' have no published source yet: replace them when you find one.",
+  "cost_scenarios": {
+    "today": {
+      "name": "Today (EU average, JRC)",
+      "capex_eur_per_kw": 6400,
+      "opex_eur_per_kw_year": 500,
+      "source": "JRC, Ocean Energy in the EU – Status report (JRC144366), Table 3: wave energy at TRL 7-9, CAPEX 6.4 M€/MW, OPEX 0.5 M€/MW/year (OceanSET 2022)"
+    },
+    "future": {
+      "name": "Future (JRC 2050 projection)",
+      "capex_eur_per_kw": 3500,
+      "opex_eur_per_kw_year": 275,
+      "source": "CAPEX: JRC144366, Section 2.4, ocean energy overnight cost ~3,800 $/kW (~€3,500/kW) by 2050 (POLES-JRC). OPEX: assumption, same share of CAPEX as today"
+    }
+  },
   "devices": {
     "breakwater_floaters": {
-      "name": "Breakwater floaters (on an existing breakwater)",
-      "capture_width_m": 8,
-      "efficiency": 0.25,
-      "rated_kw": 40,
+      "name": "Breakwater floaters (Eco Wave Power type)",
+      "rated_kw": 10,
+      "capture_width_m": 4,
+      "efficiency": 0.5,
       "hs_min_m": 0.4,
       "hs_max_m": 4.0,
-      "capex_eur": 180000,
-      "opex_eur_year": 5000,
-      "source": "[ADD SOURCE]"
+      "source": "Rated power: Eco Wave Power Jaffa Port, Mediterranean – 100 kW from 10 floaters (2023). Efficiency: company claim of ~50% floater-to-grid (CNET). Capture width and wave range: assumption"
     },
-    "point_absorber": {
-      "name": "Point-absorber buoy (offshore)",
-      "capture_width_m": 5,
-      "efficiency": 0.30,
-      "rated_kw": 50,
+    "owc_breakwater": {
+      "name": "Oscillating water column in a breakwater (UniWave200 type)",
+      "rated_kw": 200,
+      "capture_width_m": 15,
+      "efficiency": 0.45,
       "hs_min_m": 0.5,
       "hs_max_m": 5.0,
-      "capex_eur": 250000,
-      "opex_eur_year": 9000,
-      "source": "[ADD SOURCE]"
+      "source": "Efficiency: UniWave200 field test, King Island – wave-to-grid ~45% for Hs above 1 m (Ticona Rollano et al., 2025). Rated power: device name (200 kW). Capture width and wave range: assumption"
     },
-    "small_buoy": {
-      "name": "Small low-wave buoy (for calm seas)",
-      "capture_width_m": 3,
-      "efficiency": 0.35,
-      "rated_kw": 15,
-      "hs_min_m": 0.25,
-      "hs_max_m": 3.0,
-      "capex_eur": 70000,
-      "opex_eur_year": 2500,
-      "source": "[ADD SOURCE]"
+    "point_absorber": {
+      "name": "Point-absorber buoy (generic)",
+      "rated_kw": 50,
+      "capture_width_m": 5,
+      "efficiency": 0.2,
+      "hs_min_m": 0.5,
+      "hs_max_m": 5.0,
+      "source": "Assumption (generic device) – replace with a manufacturer's power matrix"
     }
   }
 }

@@ -16,6 +16,10 @@ def load_devices() -> dict:
     return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))["devices"]
 
 
+def load_cost_scenarios() -> dict:
+    return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))["cost_scenarios"]
+
+
 def wave_power(df: pd.DataFrame) -> pd.Series:
     """Wave power per metre of wave front (kW/m) for every hour.
 
@@ -47,15 +51,15 @@ class Result:
     hours: int
 
 
-def assess(df: pd.DataFrame, dev: dict, units: int, price_eur_kwh: float) -> Result:
+def assess(df: pd.DataFrame, dev: dict, units: int, price_eur_kwh: float, costs: dict) -> Result:
     p = wave_power(df)
     out = device_output(df, dev, units)
     hours = len(df)
     # scale to a full year if some hours are missing
     annual_kwh = float(out.sum()) * (8760 / hours)
     month = df["time"].dt.month
-    capex = dev["capex_eur"] * units
-    savings = annual_kwh * price_eur_kwh - dev["opex_eur_year"] * units
+    capex = dev["rated_kw"] * costs["capex_eur_per_kw"] * units
+    savings = annual_kwh * price_eur_kwh - dev["rated_kw"] * costs["opex_eur_per_kw_year"] * units
     return Result(
         mean_power_kw_m=float(p.mean()),
         monthly_power=p.groupby(month).mean(),

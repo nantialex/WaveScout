@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from energy import assess, load_devices
+from energy import assess, load_cost_scenarios, load_devices
 from report import MONTHS, build_pdf
 from sites import SITES
 from waves import WaveDataError, get_waves, is_cached
@@ -21,6 +21,7 @@ st.markdown(f"<h1 style='color:{NAVY};margin-bottom:0'>Wave<span style='color:{T
             unsafe_allow_html=True)
 
 devices = load_devices()
+scenarios = load_cost_scenarios()
 if "point" not in st.session_state:
     name, (lat, lon) = next(iter(SITES.items()))
     st.session_state.point = {"name": name, "lat": lat, "lon": lon}
@@ -36,10 +37,14 @@ with st.sidebar:
     dev_key = st.selectbox("Wave device", list(devices), format_func=lambda k: devices[k]["name"])
     dev = devices[dev_key]
     units = st.slider("Number of devices", 1, 20, 5)
+    sc_key = st.radio("Cost level", list(scenarios), format_func=lambda k: scenarios[k]["name"])
+    costs = scenarios[sc_key]
     price = st.number_input("Power cost you replace (€/kWh)", 0.05, 1.00, 0.25, 0.01,
                             help="For islands that run on diesel, use the local generation cost.")
     offline = st.toggle("Offline mode (saved data only)", value=False)
-    st.caption("Device figures are illustrative: replace them in devices.json with sourced values.")
+    with st.expander("Sources of the device and cost figures"):
+        st.caption(f"**Device:** {dev['source']}")
+        st.caption(f"**Costs:** {costs['source']}")
 
 # ---------- map ----------
 left, right = st.columns([1.1, 1])
@@ -70,7 +75,7 @@ with right:
         st.warning(str(e))
         st.stop()
 
-    res = assess(df, dev, units, price)
+    res = assess(df, dev, units, price, costs)
     a, b, c3 = st.columns(3)
     a.metric("Wave power (kW/m)", f"{res.mean_power_kw_m:.1f}")
     b.metric("Energy per year", f"{res.annual_kwh / 1000:,.0f} MWh")
@@ -97,7 +102,7 @@ with right:
                       margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white")
     st.plotly_chart(fig, use_container_width=True)
 
-    pdf = build_pdf(p["name"], p["lat"], p["lon"], year, dev, units, price, res)
+    pdf = build_pdf(p["name"], p["lat"], p["lon"], year, dev, units, price, res, costs)
     st.download_button("⬇ Download site report (PDF)", pdf,
                        file_name=f"WaveScout_{p['name'].replace(' ', '_')}.pdf",
                        mime="application/pdf", type="primary")
@@ -109,7 +114,7 @@ rows = []
 for name, (la, lo) in SITES.items():
     if not is_cached(la, lo, year):
         continue
-    r = assess(get_waves(la, lo, year, allow_download=False), dev, units, price)
+    r = assess(get_waves(la, lo, year, allow_download=False), dev, units, price, costs)
     rows.append({"Site": name, "Wave power (kW/m)": round(r.mean_power_kw_m, 2),
                  "MWh / year": round(r.annual_kwh / 1000, 1),
                  "Payback (yrs)": f"{r.payback_years:.1f}" if r.payback_years else "never"})

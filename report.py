@@ -12,7 +12,7 @@ NAVY = colors.HexColor("#0B3C5D")
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def build_pdf(site_name, lat, lon, year, dev, units, price, res) -> bytes:
+def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                             topMargin=1.8 * cm, bottomMargin=1.8 * cm,
@@ -36,7 +36,7 @@ def build_pdf(site_name, lat, lon, year, dev, units, price, res) -> bytes:
         ["Hours producing power", f"{res.operating_share:.0%}"],
         ["Energy per year", f"{res.annual_kwh:,.0f} kWh"],
         ["Capacity factor", f"{res.capacity_factor:.0%}"],
-        ["Investment", f"€{res.capex_eur:,.0f}"],
+        ["Investment ({})".format(costs["name"]), f"€{res.capex_eur:,.0f}"],
         ["Yearly savings (at €{:.2f}/kWh, after O&M)".format(price), f"€{res.yearly_savings_eur:,.0f}"],
         ["Simple payback", payback],
     ]
@@ -54,7 +54,7 @@ def build_pdf(site_name, lat, lon, year, dev, units, price, res) -> bytes:
             "Method: hourly wave height and period from the Open-Meteo Marine API; wave power "
             "P = 0.49 × Hs² × T (deep-water approximation); device output = P × capture width × "
             "efficiency, capped at rated power, only within the device's working wave heights. "
-            f"Device figures: {dev.get('source', 'illustrative')}.", small),
+            f"Device figures: {dev.get('source', 'illustrative')}. Costs: {costs['source']}.", small),
         Spacer(1, 4),
         Paragraph("This is a first, pre-feasibility estimate, not an engineering study. "
                   "Confirm with site measurements before any investment.", small),
