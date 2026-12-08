@@ -11,7 +11,7 @@ from streamlit_folium import st_folium
 from energy import assess, load_cost_scenarios, load_devices
 from report import MONTHS, build_pdf
 from sites import SITES
-from waves import WaveDataError, get_waves, is_cached
+from waves import WaveDataError, get_waves
 
 NAVY, TEAL, AMBER = "#0B3C5D", "#0E8FA3", "#F2A93B"
 
@@ -50,7 +50,7 @@ with st.sidebar:
 left, right = st.columns([1.1, 1])
 with left:
     p = st.session_state.point
-    m = folium.Map(location=[37.6, 24.8], zoom_start=6, tiles="CartoDB positron")
+    m = folium.Map(location=[37.6, 24.8], zoom_start=6, tiles="OpenStreetMap", scrollWheelZoom=False)
     for name, (la, lo) in SITES.items():
         folium.CircleMarker([la, lo], radius=6, color=NAVY, fill=True, fill_opacity=0.8,
                             tooltip=name).add_to(m)
@@ -76,13 +76,20 @@ with right:
         st.stop()
 
     res = assess(df, dev, units, price, costs)
-    a, b, c3 = st.columns(3)
-    a.metric("Wave power (kW/m)", f"{res.mean_power_kw_m:.1f}")
-    b.metric("Energy per year", f"{res.annual_kwh / 1000:,.0f} MWh")
-    c3.metric("Payback", f"{res.payback_years:.1f} yrs" if res.payback_years else "—")
-    a.metric("Hours producing", f"{res.operating_share:.0%}")
-    b.metric("Capacity factor", f"{res.capacity_factor:.0%}")
-    c3.metric("Investment", f"€{res.capex_eur / 1000:,.0f}k")
+    payback = f"{res.payback_years:.1f} yrs" if res.payback_years else "never"
+    tiles = [("Wave power", f"{res.mean_power_kw_m:.1f} kW/m"),
+             ("Energy / year", f"{res.annual_kwh / 1000:,.0f} MWh"),
+             ("Payback", payback),
+             ("Hours producing", f"{res.operating_share:.0%}"),
+             ("Capacity factor", f"{res.capacity_factor:.0%}"),
+             ("Investment", f"€{res.capex_eur / 1000:,.0f}k")]
+    cards = "".join(
+        f"<div style='background:#F2F7F9;border-radius:10px;padding:10px 12px'>"
+        f"<div style='font-size:13px;color:#3F5566'>{label}</div>"
+        f"<div style='font-size:21px;font-weight:600;color:{NAVY};white-space:nowrap'>{value}</div></div>"
+        for label, value in tiles)
+    st.markdown("<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));"
+                f"gap:10px;margin-bottom:12px'>{cards}</div>", unsafe_allow_html=True)
 
     if res.payback_years is None:
         verdict, color = "Not worth it at this power price.", "#C4372F"
@@ -112,9 +119,11 @@ st.divider()
 st.subheader("Compare the ready-made sites")
 rows = []
 for name, (la, lo) in SITES.items():
-    if not is_cached(la, lo, year):
+    try:
+        site_df = get_waves(la, lo, year, allow_download=not offline)
+    except WaveDataError:
         continue
-    r = assess(get_waves(la, lo, year, allow_download=False), dev, units, price, costs)
+    r = assess(site_df, dev, units, price, costs)
     rows.append({"Site": name, "Wave power (kW/m)": round(r.mean_power_kw_m, 2),
                  "MWh / year": round(r.annual_kwh / 1000, 1),
                  "Payback (yrs)": f"{r.payback_years:.1f}" if r.payback_years else "never"})
@@ -122,7 +131,7 @@ if rows:
     st.dataframe(pd.DataFrame(rows).sort_values("Wave power (kW/m)", ascending=False),
                  hide_index=True, use_container_width=True)
 else:
-    st.caption("Open the ready-made sites once (or run prefetch.py) to compare them here.")
+    st.caption("No wave data available right now for the ready-made sites.")
 
 st.caption("WaveScout gives a first, pre-feasibility estimate from free ocean data (Open-Meteo Marine). "
            "Not an engineering study.")
