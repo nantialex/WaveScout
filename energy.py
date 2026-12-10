@@ -16,6 +16,10 @@ def load_devices() -> dict:
     return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))["devices"]
 
 
+def load_diesel_factors() -> dict:
+    return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))["diesel_replacement"]
+
+
 def load_cost_scenarios() -> dict:
     return json.loads(DEVICES_FILE.read_text(encoding="utf-8"))["cost_scenarios"]
 
@@ -37,6 +41,9 @@ def device_output(df: pd.DataFrame, dev: dict, units: int = 1) -> pd.Series:
     return per_unit.where(works, 0.0) * units
 
 
+DIESEL = load_diesel_factors()
+
+
 @dataclass
 class Result:
     mean_power_kw_m: float
@@ -49,6 +56,8 @@ class Result:
     yearly_savings_eur: float
     payback_years: float | None
     hours: int
+    co2_tonnes: float            # CO2 avoided per year if the energy replaces diesel
+    diesel_litres: float         # diesel not burned per year
 
 
 def assess(df: pd.DataFrame, dev: dict, units: int, price_eur_kwh: float, costs: dict) -> Result:
@@ -71,4 +80,6 @@ def assess(df: pd.DataFrame, dev: dict, units: int, price_eur_kwh: float, costs:
         yearly_savings_eur=savings,
         payback_years=(capex / savings) if savings > 0 else None,
         hours=hours,
+        co2_tonnes=annual_kwh * DIESEL["kg_co2_per_kwh"] / 1000,
+        diesel_litres=annual_kwh * DIESEL["kg_diesel_per_kwh"] / DIESEL["diesel_kg_per_litre"],
     )

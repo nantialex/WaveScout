@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
-from energy import assess, load_cost_scenarios, load_devices
+from energy import DIESEL, assess, load_cost_scenarios, load_devices
 from report import MONTHS, build_pdf
 from sites import SITES
 from waves import WaveDataError, get_waves
@@ -45,6 +45,7 @@ with st.sidebar:
     with st.expander("Sources of the device and cost figures"):
         st.caption(f"**Device:** {dev['source']}")
         st.caption(f"**Costs:** {costs['source']}")
+        st.caption("**CO₂ and diesel:** " + DIESEL["source"])
 
 # ---------- map ----------
 left, right = st.columns([1.1, 1])
@@ -82,7 +83,9 @@ with right:
              ("Payback", payback),
              ("Hours producing", f"{res.operating_share:.0%}"),
              ("Capacity factor", f"{res.capacity_factor:.0%}"),
-             ("Investment", f"€{res.capex_eur / 1000:,.0f}k")]
+             ("Investment", f"€{res.capex_eur / 1000:,.0f}k"),
+             ("CO₂ avoided / year", f"{res.co2_tonnes:,.0f} t"),
+             ("Diesel saved / year", f"{res.diesel_litres / 1000:,.0f}k L")]
     cards = "".join(
         f"<div style='background:#F2F7F9;border-radius:10px;padding:10px 12px'>"
         f"<div style='font-size:13px;color:#3F5566'>{label}</div>"
@@ -126,6 +129,7 @@ for name, (la, lo) in SITES.items():
     r = assess(site_df, dev, units, price, costs)
     rows.append({"Site": name, "Wave power (kW/m)": round(r.mean_power_kw_m, 2),
                  "MWh / year": round(r.annual_kwh / 1000, 1),
+                 "CO₂ avoided (t/yr)": round(r.co2_tonnes),
                  "Payback (yrs)": f"{r.payback_years:.1f}" if r.payback_years else "never"})
 if rows:
     st.dataframe(pd.DataFrame(rows).sort_values("Wave power (kW/m)", ascending=False),

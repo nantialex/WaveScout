@@ -39,6 +39,8 @@ def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs) -> bytes
         ["Investment ({})".format(costs["name"]), f"€{res.capex_eur:,.0f}"],
         ["Yearly savings (at €{:.2f}/kWh, after O&M)".format(price), f"€{res.yearly_savings_eur:,.0f}"],
         ["Simple payback", payback],
+        ["CO2 avoided per year (if it replaces diesel)", f"{res.co2_tonnes:,.0f} tonnes"],
+        ["Diesel not burned per year", f"{res.diesel_litres:,.0f} litres"],
     ]
     story.append(_table(summary, [9 * cm, 7 * cm]))
     story += [Spacer(1, 10), Paragraph("Month by month", h2)]
@@ -54,7 +56,7 @@ def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs) -> bytes
             "Method: hourly wave height and period from the Open-Meteo Marine API; wave power "
             "P = 0.49 × Hs² × T (deep-water approximation); device output = P × capture width × "
             "efficiency, capped at rated power, only within the device's working wave heights. "
-            f"Device figures: {dev.get('source', 'illustrative')}. Costs: {costs['source']}.", small),
+            f"Device figures: {dev.get('source', 'illustrative')}. Costs: {costs['source']}. CO2 and diesel: UNFCCC AM-Tool-33 (0.8 kg CO2 and 0.25 kg diesel per kWh).", small),
         Spacer(1, 4),
         Paragraph("This is a first, pre-feasibility estimate, not an engineering study. "
                   "Confirm with site measurements before any investment.", small),

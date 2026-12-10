@@ -42,5 +42,11 @@
       "hs_max_m": 5.0,
       "source": "Assumption (generic device) – replace with a manufacturer's power matrix"
     }
+  },
+  "diesel_replacement": {
+    "kg_co2_per_kwh": 0.8,
+    "kg_diesel_per_kwh": 0.25,
+    "diesel_kg_per_litre": 0.84,
+    "source": "UNFCCC CDM tool AM-Tool-33, Table 1: diesel generators above 200 kW emit 0.8 kg CO2 per kWh; 3.2 kg CO2 per kg of diesel, so 0.25 kg of diesel per kWh. Diesel density 0.84 kg/L (typical value)."
   }
 }
