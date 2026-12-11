@@ -12,7 +12,7 @@ NAVY = colors.HexColor("#0B3C5D")
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs) -> bytes:
+def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs, ai_summary=None) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                             topMargin=1.8 * cm, bottomMargin=1.8 * cm,
@@ -28,8 +28,12 @@ def build_pdf(site_name, lat, lon, year, dev, units, price, res, costs) -> bytes
         Paragraph("WaveScout – wave energy site report", h1),
         Paragraph(f"<b>{site_name}</b> · {lat:.3f}, {lon:.3f} · wave data {year} · created {date.today():%d %b %Y}", body),
         Spacer(1, 10),
-        Paragraph("Summary", h2),
     ]
+    if ai_summary:
+        safe = ai_summary.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        story += [Paragraph("In short", h2), Paragraph(safe, body),
+                  Paragraph("Written by the WaveScout AI advisor (Google Gemini) from the figures below.", small)]
+    story.append(Paragraph("Summary", h2))
     summary = [
         ["Mean wave power", f"{res.mean_power_kw_m:.2f} kW/m"],
         ["Device", f"{units} × {dev['name']}"],

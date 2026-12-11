@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from streamlit_folium import st_folium
 
+import advisor
 from energy import DIESEL, assess, load_cost_scenarios, load_devices
 from report import MONTHS, build_pdf
 from sites import SITES
@@ -110,9 +111,53 @@ with right:
                 marker_color=TEAL, name="kW/m")
     fig.update_layout(title="Mean wave power by month (kW/m)", height=280,
                       margin=dict(l=10, r=10, t=40, b=10), plot_bgcolor="white")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
-    pdf = build_pdf(p["name"], p["lat"], p["lon"], year, dev, units, price, res, costs)
+    # ---------- AI advisor ----------
+    ctx = advisor.site_context(p["name"], p["lat"], p["lon"], year, dev, units, price, res, costs,
+                               verdict, MONTHS)
+    ctx_key = hash(ctx)
+    if st.session_state.get("ctx_key") != ctx_key:  # new site or settings: start fresh
+        st.session_state.update(ctx_key=ctx_key, chat=[], ai_summary=None)
+
+    st.markdown(f"<h4 style='color:{NAVY};margin-bottom:0'>🤖 AI advisor</h4>", unsafe_allow_html=True)
+    if not advisor.is_configured():
+        st.caption("The AI advisor is off: add GEMINI_API_KEY in the app's secrets to turn it on.")
+    else:
+        st.caption("Explains these results in plain language. It only uses the numbers above.")
+        b1, b2 = st.columns(2)
+        explain = b1.button("Explain this site", width="stretch")
+        add_summary = b2.button("Add AI summary to the PDF", width="stretch")
+        try:
+            if explain:
+                with st.spinner("The advisor is reading the results…"):
+                    answer = advisor.ask(ctx, advisor.EXPLAIN)
+                st.session_state.chat += [("user", "Explain this site"), ("assistant", answer)]
+            if add_summary:
+                with st.spinner("Writing a short summary…"):
+                    st.session_state.ai_summary = advisor.ask(ctx, advisor.SUMMARY)
+        except advisor.AdvisorUnavailable as e:
+            st.info(str(e))
+        if st.session_state.ai_summary:
+            st.success("AI summary added to the PDF report.")
+
+        for role, text in st.session_state.chat:
+            with st.chat_message(role):
+                st.markdown(text)
+        with st.form("ask_form", clear_on_submit=True):
+            q = st.text_input("Ask the advisor", placeholder="e.g. What if we install 10 devices?")
+            send = st.form_submit_button("Ask")
+        if send and q.strip():
+            try:
+                with st.spinner("Thinking…"):
+                    answer = advisor.ask(ctx, q.strip(), st.session_state.chat)
+                st.session_state.chat += [("user", q.strip()), ("assistant", answer)]
+                st.rerun()
+            except advisor.AdvisorUnavailable as e:
+                st.info(str(e))
+
+    pdf = build_pdf(p["name"], p["lat"], p["lon"], year, dev, units, price, res, costs,
+                    ai_summary=st.session_state.get("ai_summary"))
     st.download_button("⬇ Download site report (PDF)", pdf,
                        file_name=f"WaveScout_{p['name'].replace(' ', '_')}.pdf",
                        mime="application/pdf", type="primary")
@@ -133,7 +178,7 @@ for name, (la, lo) in SITES.items():
                  "Payback (yrs)": f"{r.payback_years:.1f}" if r.payback_years else "never"})
 if rows:
     st.dataframe(pd.DataFrame(rows).sort_values("Wave power (kW/m)", ascending=False),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 else:
     st.caption("No wave data available right now for the ready-made sites.")
 
